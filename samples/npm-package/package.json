@@ -1,0 +1,12 @@
+{
+  "name": "47stats-api-sample",
+  "version": "1.0.0",
+  "description": "@47stats/apiを利用して統計データを取得するサンプル",
+  "private": true,
+  "type": "module",
+  "author": "team 47stats",
+  "license": "MIT",
+  "dependencies": {
+    "@47stats/api": "^0.9.0"
+  }
+}

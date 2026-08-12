@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>47stats × Mapbox GL JS</title>
+    <link
+      rel="stylesheet"
+      href="https://api.mapbox.com/mapbox-gl-js/v3.14.0/mapbox-gl.css"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="map"></div>
+    <div id="status">読込中…</div>
+    <div id="legend"></div>
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.14.0/mapbox-gl.js"></script>
+    <script src="./config.js"></script>
+    <script src="./common.js"></script>
+    <script>
+      mapboxgl.accessToken = window.SAMPLE_CONFIG.mapboxApiKey;
+      const map = new mapboxgl.Map({
+        container: "map",
+        style: "mapbox://styles/mapbox/streets-v12",
+        center: [130.682, 33.639],
+        zoom: 8,
+      });
+      Promise.all([
+        new Promise((resolve) => map.on("load", resolve)),
+        loadChoroplethData(),
+      ])
+        .then(([, { geojson, steps }]) => {
+          const expression = mapStyleExpression(steps);
+          map.addSource("stats", { type: "geojson", data: geojson });
+          map.addLayer({
+            id: "stats-fill",
+            type: "fill",
+            source: "stats",
+            paint: {
+              "fill-color": expression,
+              "fill-opacity": 0.8,
+              "fill-outline-color": "#777",
+            },
+          });
+          map.on("click", "stats-fill", (event) =>
+            new mapboxgl.Popup()
+              .setLngLat(event.lngLat)
+              .setHTML(popupHtml(event.features[0].properties))
+              .addTo(map),
+          );
+          showLegend(steps);
+          document.querySelector("#status").remove();
+        })
+        .catch(showError);
+    </script>
+  </body>
+</html>

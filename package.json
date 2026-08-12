@@ -1,0 +1,41 @@
+{
+  "name": "47stats-developers",
+  "version": "1.0.0",
+  "description": "47stats APIを利用するNode.jsおよびブラウザ向けサンプルコード集",
+  "private": true,
+  "type": "module",
+  "author": "Nippon Statistics Center",
+  "license": "MIT",
+  "homepage": "https://47stats-api.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/47stats/47stats-developers.git"
+  },
+  "bugs": {
+    "url": "https://github.com/47stats/47stats-developers/issues"
+  },
+  "keywords": [
+    "47stats",
+    "statistics",
+    "api",
+    "sample",
+    "javascript",
+    "nodejs",
+    "gis"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "check": "npm run check:syntax && npm run check:secrets",
+    "check:syntax": "node ./scripts/check-syntax.mjs",
+    "check:secrets": "node ./scripts/check-secrets.mjs",
+    "load-env": "node ./scripts/load-env.mjs",
+    "get-started": "node ./scripts/load-env.mjs samples/get-started/get.js",
+    "catalog": "node ./scripts/load-env.mjs samples/catalog/catalog.js",
+    "stats": "node ./scripts/load-env.mjs samples/stats/stats.js",
+    "group": "node ./scripts/load-env.mjs samples/group/group.js",
+    "summary": "node ./scripts/load-env.mjs samples/summary/summary.js",
+    "npm-package": "npm --prefix samples/npm-package install && node ./scripts/load-env.mjs samples/npm-package/index.js"
+  }
+}

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>47stats 全国人口ピラミッド</title>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 960px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1f2937;
+      }
+      form {
+        display: grid;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+      }
+      label {
+        display: grid;
+        gap: 0.25rem;
+        font-weight: 600;
+      }
+      input,
+      button {
+        box-sizing: border-box;
+        padding: 0.65rem;
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      #status {
+        min-height: 1.5rem;
+      }
+      .axis text {
+        font-size: 12px;
+      }
+      .male {
+        fill: #3b82f6;
+      }
+      .female {
+        fill: #ec4899;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>全国人口ピラミッド</h1>
+    <p>入力値はこのページ内でのみ使用し、保存しません。</p>
+    <form id="settings">
+      <label
+        >API URL
+        <input
+          id="api-url"
+          value="https://api-stats.47stats.com/api/stats/v1"
+          required
+      /></label>
+      <label
+        >APIキーまたは認証トークン <input id="api-key" type="password" required
+      /></label>
+      <button>データを取得して描画</button>
+    </form>
+    <p id="status" role="status"></p>
+    <svg
+      id="chart"
+      width="960"
+      height="650"
+      viewBox="0 0 960 650"
+      aria-label="全国人口ピラミッド"
+    ></svg>
+
+    <script>
+      const ageColumns = [
+        ["0-4", "N253", "N388"],
+        ["5-9", "N254", "N389"],
+        ["10-14", "N255", "N390"],
+        ["15-19", "N256", "N391"],
+        ["20-24", "N257", "N392"],
+        ["25-29", "N258", "N393"],
+        ["30-34", "N259", "N394"],
+        ["35-39", "N260", "N395"],
+        ["40-44", "N261", "N396"],
+        ["45-49", "N262", "N397"],
+        ["50-54", "N263", "N398"],
+        ["55-59", "N264", "N399"],
+        ["60-64", "N265", "N400"],
+        ["65-69", "N266", "N401"],
+        ["70-74", "N267", "N402"],
+        ["75-79", "N268", "N403"],
+        ["80-84", "N269", "N404"],
+        ["85-89", "N270", "N405"],
+        ["90-94", "N271", "N406"],
+        ["95-99", "N272", "N407"],
+        ["100+", "N281", "N416"],
+      ];
+      const prefectures = Array.from({ length: 47 }, (_, index) =>
+        String(index + 1).padStart(2, "0"),
+      ).join(",");
+
+      function draw(total) {
+        const data = ageColumns.map(([age, male, female]) => ({
+          age,
+          male: Number(total[male] ?? 0),
+          female: Number(total[female] ?? 0),
+        }));
+        const svg = d3.select("#chart");
+        svg.selectAll("*").remove();
+        const width = 960,
+          height = 650;
+        const margin = { top: 30, right: 70, bottom: 45, left: 70 };
+        const center = width / 2;
+        const halfWidth = center - margin.left;
+        const max = d3.max(data, (d) => Math.max(d.male, d.female)) || 1;
+        const x = d3.scaleLinear().domain([0, max]).range([0, halfWidth]);
+        const y = d3
+          .scaleBand()
+          .domain(data.map((d) => d.age))
+          .range([margin.top, height - margin.bottom])
+          .padding(0.15);
+
+        svg
+          .selectAll(".male")
+          .data(data)
+          .join("rect")
+          .attr("class", "male")
+          .attr("x", (d) => center - x(d.male))
+          .attr("y", (d) => y(d.age))
+          .attr("width", (d) => x(d.male))
+          .attr("height", y.bandwidth());
+        svg
+          .selectAll(".female")
+          .data(data)
+          .join("rect")
+          .attr("class", "female")
+          .attr("x", center)
+          .attr("y", (d) => y(d.age))
+          .attr("width", (d) => x(d.female))
+          .attr("height", y.bandwidth());
+        svg
+          .append("g")
+          .attr("class", "axis")
+          .attr("transform", `translate(${center},0)`)
+          .call(d3.axisLeft(y));
+        svg
+          .append("text")
+          .attr("x", center - 120)
+          .attr("y", 20)
+          .attr("text-anchor", "middle")
+          .text("男性");
+        svg
+          .append("text")
+          .attr("x", center + 120)
+          .attr("y", 20)
+          .attr("text-anchor", "middle")
+          .text("女性");
+      }
+
+      document
+        .querySelector("#settings")
+        .addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const status = document.querySelector("#status");
+          status.textContent = "取得中…";
+          try {
+            const apiUrl = document
+              .querySelector("#api-url")
+              .value.replace(/\/$/, "");
+            const apiKey = document.querySelector("#api-key").value;
+            const query = new URLSearchParams({
+              database: "KOK",
+              store: "PREF",
+              column: ageColumns
+                .flatMap(([, male, female]) => [male, female])
+                .join(","),
+              area: prefectures,
+            });
+            const response = await fetch(
+              `${apiUrl}/stats/summary/total?${query}`,
+              {
+                headers: { Authorization: apiKey },
+              },
+            );
+            if (!response.ok)
+              throw new Error(`${response.status} ${await response.text()}`);
+            const payload = await response.json();
+            const total = payload.total ?? payload.summaryList?.[0];
+            if (!total) throw new Error("レスポンスに集計結果がありません。");
+            draw(total);
+            status.textContent = "描画しました。";
+          } catch (error) {
+            status.textContent = `エラー: ${error.message}`;
+          }
+        });
+    </script>
+  </body>
+</html>
